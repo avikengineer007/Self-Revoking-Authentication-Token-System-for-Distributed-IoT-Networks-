@@ -1,0 +1,2 @@
+# Self-Revoking-Authentication-Token-System-for-Distributed-IoT-Networks-
+Self-revoking IoT authentication system using Ed25519 short-lived tokens, continuous trust scoring, and multi-layer anomaly detection (rule, statistical, ML). Automatically revokes compromised devices via Redis Pub/Sub in &lt;2s, enforces fail-closed gateway caching, and supports device-side self-revocation with a 1,000+ node simulator.
