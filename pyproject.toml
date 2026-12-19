@@ -1,0 +1,47 @@
+[project]
+name = "iot-self-revoking-auth"
+version = "0.1.0"
+description = "Self-Revoking Authentication Token System for Distributed IoT Networks"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "pydantic>=2.9.0",
+    "pydantic-settings>=2.6.0",
+    "cryptography>=43.0.0",
+    "redis>=5.2.0",
+    "paho-mqtt>=2.1.0",
+    "aiomqtt>=2.3.0",
+    "pyyaml>=6.0.2",
+    "httpx>=0.27.2",
+    "prometheus-client>=0.21.0",
+    "aiosqlite>=0.20.0",
+    "numpy>=1.26.0",
+    "scikit-learn>=1.5.0",
+    "python-multipart>=0.0.12",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.24.0",
+    "hypothesis>=6.115.0",
+    "fakeredis>=2.26.0",
+    "mypy>=1.13.0",
+    "ruff>=0.7.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.mypy]
+python_version = "3.11"
+strict = false
+ignore_missing_imports = true
+warn_unused_ignores = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"

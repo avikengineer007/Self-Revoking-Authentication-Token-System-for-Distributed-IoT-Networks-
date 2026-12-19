@@ -1,0 +1,25 @@
+# Behavior Monitor & Anomaly Detectors Configuration
+version: "1.0"
+
+rule_based:
+  enabled: true
+  default_max_msg_per_min: 60
+  default_max_payload_bytes: 4096
+  auth_failure_burst_threshold: 5
+  auth_failure_window_seconds: 60
+  max_clock_skew_seconds: 30
+  # Speed threshold for impossible travel (km/h) when geo coords provided
+  impossible_travel_kmh: 900.0
+
+statistical:
+  enabled: true
+  ewma_alpha: 0.2
+  min_samples: 10
+  z_score_threshold: 3.5
+
+ml_based:
+  enabled: true
+  # IsolationForest contamination parameter
+  contamination: 0.02
+  min_training_samples: 50
+  anomaly_score_threshold: -0.15

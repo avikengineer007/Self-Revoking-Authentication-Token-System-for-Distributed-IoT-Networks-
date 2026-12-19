@@ -1,0 +1,65 @@
+# Trust Engine Policy Configuration
+version: "1.0"
+
+scoring:
+  initial_score: 100.0
+  min_score: 0.0
+  max_score: 100.0
+  # Exponential recovery toward 100.0 when no new anomalies arrive
+  recovery_rate_per_minute: 2.0
+  # Minimum seconds between state upgrades (hysteresis cooldown)
+  upgrade_cooldown_seconds: 30
+  # Extra score margin above threshold required to upgrade state (hysteresis)
+  hysteresis_margin: 5.0
+
+thresholds:
+  normal_min: 80.0       # [80, 100] -> NORMAL
+  watch_min: 55.0        # [55, 79.99] -> WATCH
+  restricted_min: 25.0   # [25, 54.99] -> RESTRICTED
+                         # [0, 24.99] -> REVOKED
+
+graduated_response:
+  NORMAL:
+    scopes: ["telemetry:write", "config:read", "commands:read"]
+    token_ttl_seconds: 300
+  WATCH:
+    scopes: ["telemetry:write", "config:read"]
+    token_ttl_seconds: 180
+  RESTRICTED:
+    scopes: ["telemetry:write"]
+    token_ttl_seconds: 60
+  REVOKED:
+    scopes: []
+    token_ttl_seconds: 0
+
+# Weighted penalties per signal type (subtracted from trust score)
+signal_weights:
+  rate_limit_exceeded: 18.0
+  forbidden_topic: 28.0
+  scope_violation: 25.0
+  statistical_rate_anomaly: 15.0
+  statistical_payload_anomaly: 12.0
+  ml_anomaly: 20.0
+  auth_failure_burst: 30.0
+  geo_ip_jump: 35.0
+  impossible_travel: 45.0
+  clock_tampering: 35.0
+  token_replay_dual_ip: 80.0
+  # Transient minor anomaly (used to test non-revocation on single blip)
+  transient_jitter: 8.0
+
+# Hard triggers bypass scoring -> immediate REVOKED (score = 0)
+hard_triggers:
+  - refresh_token_reuse
+  - firmware_hash_mismatch
+  - attestation_failure
+  - token_replay_dual_ip
+
+# Revocation-as-DoS protection
+dos_protection:
+  # Max automatic revocations per device_group per minute before circuit breaker alerts
+  max_auto_revocations_per_group_per_min: 20
+  # Mass revocation alert threshold across entire fleet per minute
+  mass_revocation_alert_threshold_per_min: 50
+  # Require re-attestation to reinstate a REVOKED device
+  require_reattestation_for_reinstate: true

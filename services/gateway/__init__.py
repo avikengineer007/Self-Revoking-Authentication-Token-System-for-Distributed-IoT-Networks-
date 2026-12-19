@@ -1,0 +1,1 @@
+"""Verification Gateway / Resource Server."""

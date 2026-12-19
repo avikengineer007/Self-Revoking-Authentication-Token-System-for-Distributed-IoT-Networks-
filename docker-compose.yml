@@ -1,0 +1,101 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  mosquitto:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+  registry:
+    build: .
+    command: uvicorn services.registry.app:app --host 0.0.0.0 --port 8001
+    env_file: .env.example
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  revocation:
+    build: .
+    command: uvicorn services.revocation.app:app --host 0.0.0.0 --port 8003
+    env_file: .env.example
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8003:8003"
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  token_authority:
+    build: .
+    command: uvicorn services.token_authority.app:app --host 0.0.0.0 --port 8002
+    env_file: .env.example
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - registry
+      - revocation
+
+  trust_engine:
+    build: .
+    command: uvicorn services.trust_engine.app:app --host 0.0.0.0 --port 8004
+    env_file: .env.example
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./data:/app/data
+    depends_on:
+      - registry
+      - revocation
+
+  gateway:
+    build: .
+    command: uvicorn services.gateway.app:app --host 0.0.0.0 --port 8005
+    env_file: .env.example
+    environment:
+      REDIS_URL: redis://redis:6379/0
+    ports:
+      - "8005:8005"
+    depends_on:
+      - token_authority
+      - revocation
+
+  audit:
+    build: .
+    command: uvicorn services.audit.app:app --host 0.0.0.0 --port 8006
+    env_file: .env.example
+    ports:
+      - "8006:8006"
+    volumes:
+      - ./data:/app/data
+
+  dashboard:
+    build: .
+    command: uvicorn dashboard.app:app --host 0.0.0.0 --port 8000
+    env_file: .env.example
+    ports:
+      - "8000:8000"
+    depends_on:
+      - registry
+      - trust_engine
+      - revocation
